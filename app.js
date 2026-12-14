@@ -6,7 +6,7 @@ const KEY='essensplaner-v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.rec)S={...JSON.parse(JSON.stringify(SEED)),useSt:true,done:{}};
 const save=()=>{DB.touch();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}DB.later()};
-let tab='plan',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='';
+let tab='plan',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true;
 const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x=='class')e.className=v;else if(x=='list'||x.includes('-'))e.setAttribute(x,v);else e[x]=v}
  k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const byName=()=>[...S.rec].sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -23,24 +23,29 @@ const plus=(d,n)=>new Date(d.getTime()+n*864e5);
 const range=s=>{const a=pd(s);return a?dstr(a)+' – '+dstr(plus(a,6)):''};
 function fillDates(){const s=(S.starts||[])[0],d=pd(s);if(!d||!isMon(s)){wErr={i:0,t:'Bitte zuerst für Woche 1 ein Startdatum (Montag) angeben.'};render();return}
  S.starts=S.plan.map((_,i)=>plus(d,7*i).toISOString().slice(0,10));wErr=null;save();render()}
+function mondaySel(wi,cur){const t=new Date(),b=new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()));b.setUTCDate(b.getUTCDate()-((b.getUTCDay()+6)%7)-28);
+ const iso=d=>d.toISOString().slice(0,10),opts=[];for(let k=0;k<135;k++)opts.push(iso(plus(b,7*k)));if(cur&&!opts.includes(cur)){opts.push(cur);opts.sort()}
+ const s=h('select',{'aria-label':'Startdatum Woche '+(wi+1),onchange:e=>{S.starts=S.starts||[];S.starts[wi]=e.target.value;wErr=null;save();render()}},h('option',{value:''},'– kein Datum –'),opts.map(v=>h('option',{value:v},'Mo '+dstr(pd(v)))));s.value=cur;return s}
 function weekDate(wi){const cur=(S.starts||[])[wi]||'';
  const inp=h('input',{type:'date',value:cur,min:'2020-06-01',step:7,'aria-label':'Startdatum Woche '+(wi+1),onchange:e=>{const v=e.target.value,d=pd(v);S.starts=S.starts||[];if(v&&!isMon(v)){wErr={i:wi,t:'Der '+dstr(d)+' ist ein '+DAYS[(d.getUTCDay()+6)%7]+'. Als Start ist nur ein Montag möglich.'}}else{wErr=null;S.starts[wi]=v;save()}render()}});
- return h('div',{class:'row'},h('span',{class:'mut'},'Beginnt am Montag'),inp,cur?h('span',{},'bis Sonntag '+dstr(plus(pd(cur),6))):h('span',{class:'mut'},'Datum optional'),wErr&&wErr.i==wi?h('span',{class:'err'},wErr.t):'',wi==0?h('button',{class:'btn sec',onclick:fillDates},'Datum für alle Wochen automatisch ausfüllen'):'')}
+ return h('div',{class:'row'},h('span',{class:'mut'},'Beginnt am Montag'),mondaySel(wi,cur),cur?h('span',{},'bis Sonntag '+dstr(plus(pd(cur),6))):h('span',{class:'mut'},'Datum optional'),wErr&&wErr.i==wi?h('span',{class:'err'},wErr.t):'',wi==0?h('button',{class:'btn sec',onclick:fillDates},'Datum für alle Wochen automatisch ausfüllen'):'')}
 
 function planView(){const recs=byName();return [...S.plan.map((w,wi)=>h('section',{class:'card'},h('div',{class:'row'},h('h2',{style:'margin:0;flex:1'},'Woche '+(wi+1)),S.plan.length>1?(armed=='w'+wi?h('button',{class:'btn del',onclick:()=>{S.plan.splice(wi,1);(S.starts||[]).splice(wi,1);wErr=null;armed='';save();render()}},'Wirklich entfernen'):h('button',{class:'btn sec',onclick:()=>{armed='w'+wi;render()}},'Woche entfernen')):''),weekDate(wi),
  w.map((d,di)=>{const r=recOf(d.rid);const sel=h('select',{'aria-label':'Rezept '+DAYS[di],onchange:e=>{d.rid=e.target.value;save();render()}},h('option',{value:''},'– kein Rezept –'),recs.map(x=>h('option',{value:x.id},x.name)));sel.value=d.rid||'';
   return h('div',{class:'day'+(d.on?'':' off')},h('label',{class:'chk'},h('input',{type:'checkbox',checked:d.on,onchange:e=>{d.on=e.target.checked;save();render()}}),h('b',{},DAYS[di])),sel,r&&r.veg?h('span',{class:'v',title:'vegetarisch'},'V'):'')}))),S.misc?miscCard():'',h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{S.plan.push(DAYS.map(()=>({on:true,rid:''})));save();render()}},'Woche hinzufügen'),S.misc?'':h('button',{class:'btn sec',onclick:()=>{S.misc={rids:[]};save();render()}},'Sonstiges hinzufügen'))]}
 
+const qtxt=i=>{const o=(S.qov||{})[i.k],f=fmt(i.q,i.u);return o&&o.b==f?o.t:f};
+const qin=i=>{const f=fmt(i.q,i.u),cur=qtxt(i);return h('input',{type:'text','aria-label':'Menge '+i.n,placeholder:'Menge',class:'q'+(cur!=f?' ov':''),style:'width:7.5em;text-align:right;padding:4px 6px;margin-left:auto',value:cur,onclick:e=>e.stopPropagation(),onchange:e=>{const v=e.target.value.trim();S.qov=S.qov||{};if(!v||v==f)delete S.qov[i.k];else S.qov[i.k]={t:v,b:f};save();render()}})};
 function listBlock(items,print){const out=[];(S.order||CATS.map((_,i)=>i)).forEach(ci=>{const c=CATS[ci],it=items.filter(i=>i.c==ci);if(!it.length)return;
- out.push(h('div',{class:'cat'},h('h3',{},c),it.map(i=>print?h('div',{class:'item'},'☐ '+i.n,h('em',{},fmt(i.q,i.u))):
-  h('label',{class:'item'+(S.done[i.k]?' done':'')},h('input',{type:'checkbox',checked:!!S.done[i.k],onchange:e=>{S.done[i.k]=e.target.checked;save();render()}}),h('span',{},i.n),h('em',{},fmt(i.q,i.u))))))});return out}
+ out.push(h('div',{class:'cat'},h('h3',{},c),it.map(i=>print?h('div',{class:'item'},'☐ '+i.n,h('em',{},qtxt(i))):
+  h('label',{class:'item'+(S.done[i.k]?' done':'')},h('input',{type:'checkbox',checked:!!S.done[i.k],onchange:e=>{S.done[i.k]=e.target.checked;save();render()}}),h('span',{},i.n),qin(i)))))});return out}
 
 function orderPanel(){const o=S.order=S.order||CATS.map((_,i)=>i);const mv=(i,d)=>{const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];save();render()};
  return h('div',{class:'card'},h('p',{class:'mut'},'Reihenfolge der Kategorien, z. B. wie im Supermarkt. Oben beginnt die Liste.'),o.map((ci,i)=>h('div',{class:'row'},h('span',{style:'flex:1'},CATS[ci]),h('button',{class:'btn sec','aria-label':'nach oben',onclick:()=>mv(i,-1)},'▲'),h('button',{class:'btn sec','aria-label':'nach unten',onclick:()=>mv(i,1)},'▼'))))}
 function shopView(){const it=shop();return h('section',{class:'card'},h('h2',{},'Einkaufsliste'),
  h('div',{class:'row'},h('label',{class:'chk'},h('input',{type:'checkbox',checked:S.useSt,onchange:e=>{S.useSt=e.target.checked;save();render()}}),'Dauerartikel (Allgemeines) einbeziehen'),
   h('button',{class:'btn sec',onclick:()=>{S.done={};save();render()}},'Haken zurücksetzen'),h('button',{class:'btn sec',onclick:()=>{ordMode=!ordMode;render()}},ordMode?'Sortierung fertig':'Kategorien sortieren')),ordMode?orderPanel():'',extraPanel(),
- it.length?h('div',{},h('p',{class:'mut'},it.length+' Artikel aus den markierten Tagen beider Wochen'),listBlock(it)):h('p',{class:'mut'},'Noch nichts geplant. Markiere im Wochenplan Tage und wähle Rezepte.'))}
+ it.length?h('div',{},h('p',{class:'mut'},it.length+' Artikel. Mengen antippen zum Ändern, leeres Feld stellt den berechneten Wert wieder her.'),listBlock(it)):h('p',{class:'mut'},'Noch nichts geplant. Markiere im Wochenplan Tage und wähle Rezepte.'))}
 
 function listView(){const q=Q.toLowerCase();const l=byName().filter(r=>r.name.toLowerCase().includes(q)&&(!VF||r.veg));
  return h('section',{class:'card'},h('div',{class:'row'},h('h2',{style:'margin:0;flex:1'},'Rezepte ('+S.rec.length+')'),h('button',{class:'btn',onclick:()=>{view=null;draft={id:'r'+Date.now(),name:'',veg:false,link:'',ing:[],isNew:true};msg='';render()}},'Neues Rezept')),
@@ -74,9 +79,9 @@ function saveRec(){const d=draft;if(!d.name.trim()){msg='Bitte einen Namen einge
  r.ing.forEach(i=>{if(!Z().some(z=>z.c==i[3]&&z.n.toLowerCase()==i[0].toLowerCase()))Z().push({n:i[0],c:i[3],u:i[2]})});
  const x=S.rec.findIndex(y=>y.id==r.id);x<0?S.rec.push(r):S.rec[x]=r;save();draft=null;view=r.id;render()}
 
-function sheetView(){const it=shop();return h('section',{class:'card',id:'sheet'},h('h1',{},'Essensplan'),
- h('div',{class:'weeks'},S.plan.map((w,wi)=>h('table',{},h('thead',{},h('tr',{},h('th',{colSpan:2,style:'text-align:left;border-bottom:2px solid currentColor;padding:4px 6px'},'Woche '+(wi+1)+((S.starts||[])[wi]?' · '+range(S.starts[wi]):'')))),DAYS.map((d,di)=>{const x=w[di],r=x.on&&recOf(x.rid),sd=pd((S.starts||[])[wi]);return h('tr',{},h('td',{style:'width:42%'},h('b',{},d),sd?h('span',{class:'mut'},' '+dstr(plus(sd,di)).slice(0,6)):''),h('td',{},r?r.name+(r.veg?' (V)':''):'–'))})))),
- S.misc&&S.misc.rids.length?h('div',{style:'margin-top:14px'},h('b',{},'Sonstiges'),h('table',{},S.misc.rids.map(id=>{const r=recOf(id);return r?h('tr',{},h('td',{},r.name+(r.veg?' (V)':''))):''}))):'',h('h2',{style:'margin-top:18px'},'Einkaufsliste'),h('div',{class:'cols'},listBlock(it,true)),
+function sheetView(){const it=shop();return h('section',{class:'card',id:'sheet'},h('div',{class:'noprint row'},h('label',{class:'chk'},h('input',{type:'checkbox',checked:pw,onchange:e=>{pw=e.target.checked;render()}}),'Wochenpläne'),h('label',{class:'chk'},h('input',{type:'checkbox',checked:pz,onchange:e=>{pz=e.target.checked;render()}}),'Zutaten (Einkaufsliste)')),pw||pz?h('h1',{},pw?'Essensplan':'Einkaufsliste'):h('p',{class:'mut noprint'},'Bitte mindestens eine Auswahl treffen.'),
+ !pw?'':h('div',{class:'weeks'},S.plan.map((w,wi)=>h('table',{},h('thead',{},h('tr',{},h('th',{colSpan:2,style:'text-align:left;border-bottom:2px solid currentColor;padding:4px 6px'},'Woche '+(wi+1)+((S.starts||[])[wi]?' · '+range(S.starts[wi]):'')))),DAYS.map((d,di)=>{const x=w[di],r=x.on&&recOf(x.rid),sd=pd((S.starts||[])[wi]);return h('tr',{},h('td',{style:'width:42%'},h('b',{},d),sd?h('span',{class:'mut'},' '+dstr(plus(sd,di)).slice(0,6)):''),h('td',{},r?r.name+(r.veg?' (V)':''):'–'))})))),
+ pw&&S.misc&&S.misc.rids.length?h('div',{style:'margin-top:14px'},h('b',{},'Sonstiges'),h('table',{},S.misc.rids.map(id=>{const r=recOf(id);return r?h('tr',{},h('td',{},r.name+(r.veg?' (V)':''))):''}))):'',pz&&pw?h('h2',{style:'margin-top:18px'},'Einkaufsliste'):'',pz?h('div',{class:'cols'},listBlock(it,true)):'',
  h('button',{class:'btn noprint',onclick:()=>window.print()},'Drucken / als PDF speichern'))}
 
 function dataView(){const ta=h('textarea',{spellcheck:false});ta.value=JSON.stringify({rec:S.rec,st:S.st,plan:S.plan,order:S.order,starts:S.starts,zut:Z(),cats:S.cats,misc:S.misc,extra:S.extra},null,1);const note=h('p',{class:'mut'},'');

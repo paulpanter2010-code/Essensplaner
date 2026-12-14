@@ -1,7 +1,7 @@
 // Dropbox-Abgleich: speichert rezepte.json und plan.json im App-Ordner (Apps/<App-Name>/)
 const DB=(()=>{
 const K='ep-dbx',API='https://api.dropboxapi.com/',CT='https://content.dropboxapi.com/';
-const A=['rec','del','zut','cats','st','order'],B=['plan','starts','misc','extra','done','useSt'];
+const A=['rec','del','zut','cats','st','order'],B=['plan','starts','misc','extra','done','useSt','qov'];
 let st=JSON.parse(localStorage.getItem(K)||'{}'),busy=false,tm=null,msg='';
 const keep=()=>localStorage.setItem(K,JSON.stringify(st)),pick=k=>Object.fromEntries(k.map(x=>[x,S[x]]));
 const redirect=location.origin+location.pathname.replace(/index\.html$/,'');
