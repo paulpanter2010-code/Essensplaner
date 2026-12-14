@@ -41,11 +41,11 @@ async function sync(){if(busy||!on())return;busy=true;say('gleiche ab …');let 
    const nr=await put(f,m,rm&&rm.rev);if(nr){(st.rev=st.rev||{})[f]=nr;break}}}
   keep();rebase();localStorage.setItem('essensplaner-v1',JSON.stringify(S));
   say('synchron '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
-  if(changed&&!draft&&!zedit&&!cedit)render()}
+  if(changed&&!draft&&!zedit&&!cedit&&!stDraft&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))render()}
  catch(e){say('Fehler: '+e.message)}busy=false}
 function later(){if(on()){clearTimeout(tm);tm=setTimeout(sync,1500)}}
 async function init(){touch();const q=new URLSearchParams(location.search);
  if(q.get('code')){try{await token({grant_type:'authorization_code',code:q.get('code'),code_verifier:st.v,redirect_uri:redirect});say('verbunden')}catch(e){say('Fehler: '+e.message)}history.replaceState(null,'',location.pathname)}
- if(on()){sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})}}
+ if(on()){sync();setInterval(sync,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})}}
 const out=()=>{st={};keep();say('')};
 return{init,login,sync,touch,later,out,on,status:()=>msg,mergeA}})();

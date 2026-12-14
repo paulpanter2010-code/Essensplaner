@@ -6,7 +6,7 @@ const KEY='essensplaner-v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.rec)S={...JSON.parse(JSON.stringify(SEED)),useSt:true,done:{}};
 const save=()=>{DB.touch();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}DB.later()};
-let tab='plan',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true;
+let tab='plan',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true,stDraft=null;
 const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x=='class')e.className=v;else if(x=='list'||x.includes('-'))e.setAttribute(x,v);else e[x]=v}
  k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const byName=()=>[...S.rec].sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -51,6 +51,7 @@ function listView(){const q=Q.toLowerCase();const l=byName().filter(r=>r.name.to
  return h('section',{class:'card'},h('div',{class:'row'},h('h2',{style:'margin:0;flex:1'},'Rezepte ('+S.rec.length+')'),h('button',{class:'btn',onclick:()=>{view=null;draft={id:'r'+Date.now(),name:'',veg:false,link:'',ing:[],isNew:true};msg='';render()}},'Neues Rezept')),
   h('div',{class:'row'},h('input',{id:'q',type:'text',placeholder:'Rezept suchen …',value:Q,oninput:e=>{Q=e.target.value;render();const i=document.getElementById('q');i.focus();i.setSelectionRange(Q.length,Q.length)}}),
    h('label',{class:'chk'},h('input',{type:'checkbox',checked:VF,onchange:e=>{VF=e.target.checked;render()}}),'nur vegetarisch')),
+  (!q||'dauerartikel allgemeines'.includes(q))?h('button',{class:'rec',style:'font-weight:600',onclick:()=>{stDraft=S.st.map(i=>[i[0],i[1]==null?'':(i[1]+'').replace('.',','),i[2]||'',i[3]]);render()}},h('span',{},'Dauerartikel (Allgemeines)'),h('span',{class:'mut'},S.st.length+' Artikel')):'',
   l.map(r=>h('button',{class:'rec',onclick:()=>{view=r.id;render()}},h('span',{},r.name),r.veg?h('span',{class:'v'},'V'):h('span',{class:'mut'},r.ing.length?r.ing.length+' Zutaten':'ohne Zutaten'))),
   l.length?'':h('p',{class:'mut'},'Kein Rezept gefunden.'))}
 
@@ -160,7 +161,14 @@ function extraPanel(){const i=xd;if(CATS[i[3]]==null)i[3]=S.order[0];const ex=S.
   ex.map((x,k)=>h('div',{class:'item'},h('span',{},x[0]),h('em',{},fmt(x[1],x[2])),h('button',{class:'btn sec','aria-label':'Artikel entfernen',onclick:()=>{S.extra.splice(k,1);save();render()}},'×'))))}
 function dbxCard(){const ok=CONFIG.DROPBOX_APP_KEY&&!/HIER/.test(CONFIG.DROPBOX_APP_KEY);
  return h('section',{class:'card'},h('h2',{},'Dropbox'),!ok?h('p',{class:'err'},'In config.js ist noch kein Dropbox-App-Key eingetragen.'):DB.on()?h('div',{},h('p',{},'Verbunden. '+(DB.status()||'')),h('div',{class:'row'},h('button',{class:'btn',onclick:()=>DB.sync()},'Jetzt abgleichen'),h('button',{class:'btn sec',onclick:()=>{DB.out();render()}},'Trennen'))):h('div',{},h('p',{class:'mut'},'Rezepte und Plan werden im Dropbox-Ordner der App abgelegt und zwischen deinen Geräten abgeglichen.'),h('button',{class:'btn',onclick:DB.login},'Mit Dropbox verbinden')))}
+function stView(){const d=stDraft;
+ const rows=d.map((i,x)=>h('div',{class:'ing'},(()=>{const s=h('select',{'aria-label':'Kategorie',onchange:e=>{i[3]=+e.target.value;render()}},S.order.map(ci=>h('option',{value:ci},CATS[ci])));s.value=i[3];return s})(),prodCtl(i),h('input',{type:'text',inputMode:'decimal',placeholder:'Menge',value:i[1],oninput:e=>i[1]=e.target.value}),unitCtl(i,2),h('button',{class:'btn sec','aria-label':'Artikel entfernen',onclick:()=>{d.splice(x,1);render()}},'×')));
+ return h('section',{class:'card'},h('h2',{},'Dauerartikel (Allgemeines)'),h('p',{class:'mut'},'Diese Artikel stehen auf jeder Einkaufsliste, solange dort „Dauerartikel einbeziehen“ aktiv ist.'),rows,
+  h('button',{class:'btn sec',onclick:()=>{d.push(['','','',d.length?d[d.length-1][3]:S.order[0]]);render()}},'Artikel hinzufügen'),
+  h('div',{class:'row'},h('button',{class:'btn',onclick:saveSt},'Speichern'),h('button',{class:'btn sec',onclick:()=>{stDraft=null;render()}},'Abbrechen')))}
+function saveSt(){S.st=stDraft.filter(i=>i[0].trim()).map(i=>{const q=parseFloat((i[1]+'').replace(',','.'));return[i[0].trim(),isNaN(q)?null:q,(i[2]||'').trim(),+i[3]]});
+ S.st.forEach(i=>{if(!Z().some(z=>z.c==i[3]&&z.n.toLowerCase()==i[0].toLowerCase()))Z().push({n:i[0],c:i[3],u:i[2]})});stDraft=null;save();render()}
 function render(){fixCats();const T=[['plan','Wochenplan'],['shop','Einkaufsliste'],['rec','Rezepte'],['zut','Zutaten'],['print','Drucken'],['data','Daten']];
- const v=tab=='plan'?planView():tab=='shop'?shopView():tab=='rec'?(draft?editView():view?detailView():listView()):tab=='print'?sheetView():tab=='zut'?zutView():[dbxCard(),dataView()];
- document.getElementById('app').replaceChildren(h('nav',{},h('span',{id:'dbs',class:'mut',style:'order:9;margin-left:auto;align-self:center;white-space:nowrap;font-size:.8rem'},DB.on()&&DB.status()?'☁ '+DB.status():''),T.map(([k,l])=>h('button',{class:tab==k?'on':'',onclick:()=>{tab=k;armed='';view=null;wErr=null;zedit=null;cedit=null;render();scrollTo(0,0)}},l))),...[].concat(v))}
+ const v=tab=='plan'?planView():tab=='shop'?shopView():tab=='rec'?(stDraft?stView():draft?editView():view?detailView():listView()):tab=='print'?sheetView():tab=='zut'?zutView():[dbxCard(),dataView()];
+ document.getElementById('app').replaceChildren(h('nav',{},h('span',{id:'dbs',class:'mut',style:'order:9;margin-left:auto;align-self:center;white-space:nowrap;font-size:.8rem'},DB.on()&&DB.status()?'☁ '+DB.status():''),T.map(([k,l])=>h('button',{class:tab==k?'on':'',onclick:()=>{tab=k;armed='';view=null;wErr=null;zedit=null;cedit=null;stDraft=null;render();scrollTo(0,0)}},l))),...[].concat(v))}
 render();DB.init();
