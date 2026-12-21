@@ -6,7 +6,7 @@ const KEY='essensplaner-v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.rec)S={...JSON.parse(JSON.stringify(SEED)),useSt:true,done:{}};
 const save=()=>{DB.touch();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}DB.later()};
-let tab='plan',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true,stDraft=null,showDone=false;
+let tab='shop',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true,stDraft=null,showDone=false;
 const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x=='class')e.className=v;else if(x=='list'||x.includes('-'))e.setAttribute(x,v);else e[x]=v}
  k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const byName=()=>[...S.rec].sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -82,7 +82,7 @@ function saveRec(){const d=draft;if(!d.name.trim()){msg='Bitte einen Namen einge
  const x=S.rec.findIndex(y=>y.id==r.id);x<0?S.rec.push(r):S.rec[x]=r;save();draft=null;view=r.id;render()}
 
 function sheetView(){const it=shop();return h('section',{class:'card',id:'sheet'},h('div',{class:'noprint row'},h('label',{class:'chk'},h('input',{type:'checkbox',checked:pw,onchange:e=>{pw=e.target.checked;render()}}),'Wochenpläne'),h('label',{class:'chk'},h('input',{type:'checkbox',checked:pz,onchange:e=>{pz=e.target.checked;render()}}),'Zutaten (Einkaufsliste)')),pw||pz?h('h1',{},pw?'Essensplan':'Einkaufsliste'):h('p',{class:'mut noprint'},'Bitte mindestens eine Auswahl treffen.'),
- !pw?'':h('div',{class:'weeks'},S.plan.map((w,wi)=>h('table',{},h('thead',{},h('tr',{},h('th',{colSpan:2,style:'text-align:left;border-bottom:2px solid currentColor;padding:4px 6px'},'Woche '+(wi+1)+((S.starts||[])[wi]?' · '+range(S.starts[wi]):'')))),DAYS.map((d,di)=>{const x=w[di],r=x.on&&recOf(x.rid),sd=pd((S.starts||[])[wi]);return h('tr',{},h('td',{style:'width:42%'},h('b',{},d),sd?h('span',{class:'mut'},' '+dstr(plus(sd,di)).slice(0,6)):''),h('td',{},r?r.name+(r.veg?' (V)':''):'–'))})))),
+ !pw?'':h('div',{class:'weeks'},S.plan.map((w,wi)=>h('table',{},h('thead',{},h('tr',{},h('th',{colSpan:2,style:'text-align:left;border-bottom:2px solid currentColor;padding:4px 6px'},'Woche '+(wi+1)+((S.starts||[])[wi]?' · '+range(S.starts[wi]):'')))),DAYS.map((d,di)=>{const x=w[di],r=x.on&&recOf(x.rid);return h('tr',{},h('td',{style:'width:34%'},h('b',{},d)),h('td',{},r?r.name+(r.veg?' (V)':''):'–'))})))),
  pw&&S.misc&&S.misc.rids.length?h('div',{style:'margin-top:14px'},h('b',{},'Sonstiges'),h('table',{},S.misc.rids.map(id=>{const r=recOf(id);return r?h('tr',{},h('td',{},r.name+(r.veg?' (V)':''))):''}))):'',pz&&pw?h('h2',{style:'margin-top:18px'},'Einkaufsliste'):'',pz?h('div',{class:'cols'},listBlock(it,true)):'',
  h('button',{class:'btn noprint',onclick:()=>window.print()},'Drucken / als PDF speichern'))}
 
@@ -169,10 +169,10 @@ function stView(){const d=stDraft;
   h('div',{class:'row'},h('button',{class:'btn',onclick:saveSt},'Speichern'),h('button',{class:'btn sec',onclick:()=>{stDraft=null;render()}},'Abbrechen')))}
 function saveSt(){S.st=stDraft.filter(i=>i[0].trim()).map(i=>{const q=parseFloat((i[1]+'').replace(',','.'));return[i[0].trim(),isNaN(q)?null:q,(i[2]||'').trim(),+i[3]]});
  S.st.forEach(i=>{if(!Z().some(z=>z.c==i[3]&&z.n.toLowerCase()==i[0].toLowerCase()))Z().push({n:i[0],c:i[3],u:i[2]})});stDraft=null;save();render()}
-function render(){fixCats();const T=[['plan','Wochenplan'],['shop','Einkaufsliste'],['print','Drucken'],['rec','Rezepte'],['zut','Zutaten'],['data','Daten']];
+function render(){fixCats();const T=[['shop','Einkaufsliste'],['plan','Wochenplan'],['print','Drucken'],['rec','Rezepte'],['zut','Zutaten'],['data','Daten']];
  const v=tab=='plan'?planView():tab=='shop'?shopView():tab=='rec'?(stDraft?stView():draft?editView():view?detailView():listView()):tab=='print'?sheetView():tab=='zut'?zutView():[dbxCard(),dataView()];
  document.getElementById('app').replaceChildren(h('nav',{},h('span',{id:'dbs',class:'mut',style:'order:9;margin-left:auto;align-self:center;white-space:nowrap;font-size:.8rem'},DB.on()&&DB.status()?'☁ '+DB.status():''),T.map(([k,l])=>h('button',{class:tab==k?'on':'',onclick:()=>{tab=k;armed='';view=null;wErr=null;zedit=null;cedit=null;stDraft=null;render();scrollTo(0,0)}},l))),...[].concat(v))}
-(()=>{const T=['plan','shop','print','rec','zut','data'];let x0=0,y0=0,t0=0,ok=false;
+(()=>{const T=['shop','plan','print','rec','zut','data'];let x0=0,y0=0,t0=0,ok=false;
  document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();ok=e.touches.length==1&&!(e.target.closest&&e.target.closest('nav,input,textarea,select'))},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;if(draft||zedit||cedit||stDraft)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
   if(Date.now()-t0>700||Math.abs(dx)<60||Math.abs(dx)<1.5*Math.abs(dy))return;
