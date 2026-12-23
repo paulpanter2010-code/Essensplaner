@@ -34,3 +34,4 @@ textarea{min-height:240px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 @media print{:root:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#999;padding:0}body::before,nav,.noprint{display:none!important}main{max-width:none;padding:0}.card{border:0;padding:0}body{font-size:11pt}}
 .item input.q.ov{border-color:var(--acc);font-weight:600}
 .menu{position:relative}.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:8;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:210px;box-shadow:0 6px 20px rgba(0,0,0,.18)}.menu-pop .btn{text-align:left;border:0}
+.menu-pop .btn:disabled{opacity:.45;cursor:default}

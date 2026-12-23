@@ -34,7 +34,6 @@ function planView(){const recs=byName();return [...S.plan.map((w,wi)=>h('section
  w.map((d,di)=>{const r=recOf(d.rid);const sel=h('select',{'aria-label':'Rezept '+DAYS[di],onchange:e=>{d.rid=e.target.value;save();render()}},h('option',{value:''},'– kein Rezept –'),recs.map(x=>h('option',{value:x.id},x.name)));sel.value=d.rid||'';
   return h('div',{class:'day'+(d.on?'':' off')},h('label',{class:'chk'},h('input',{type:'checkbox',checked:d.on,onchange:e=>{d.on=e.target.checked;save();render()}}),h('b',{},DAYS[di])),sel,r&&r.veg?h('span',{class:'v',title:'vegetarisch'},'V'):'')}))),S.misc?miscCard():'',h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{S.plan.push(DAYS.map(()=>({on:true,rid:''})));save();render()}},'Woche hinzufügen'),S.misc?'':h('button',{class:'btn sec',onclick:()=>{S.misc={rids:[]};save();render()}},'Sonstiges hinzufügen'))]}
 
-function doneBlock(it){const d=it.filter(i=>S.done[i.k]);return h('div',{},h('button',{class:'btn sec',style:'margin-top:10px',onclick:()=>{showDone=!showDone;render()}},(showDone?'Erledigte ausblenden':'Erledigte anzeigen')+' ('+d.length+')'),showDone?listBlock(d):'')}
 const qtxt=i=>{const o=(S.qov||{})[i.k],f=fmt(i.q,i.u);return o&&o.b==f?o.t:f};
 const qin=i=>{const f=fmt(i.q,i.u),cur=qtxt(i);return h('input',{type:'text','aria-label':'Menge '+i.n,placeholder:'Menge',class:'q'+(cur!=f?' ov':''),style:'width:7.5em;text-align:right;padding:4px 6px;margin-left:auto',value:cur,onclick:e=>e.stopPropagation(),onchange:e=>{const v=e.target.value.trim();S.qov=S.qov||{};if(!v||v==f)delete S.qov[i.k];else S.qov[i.k]={t:v,b:f};save();render()}})};
 function listBlock(items,print){const out=[];(S.order||CATS.map((_,i)=>i)).forEach(ci=>{const c=CATS[ci],it=items.filter(i=>i.c==ci);if(!it.length)return;
@@ -43,17 +42,18 @@ function listBlock(items,print){const out=[];(S.order||CATS.map((_,i)=>i)).forEa
 
 function orderPanel(){const o=S.order=S.order||CATS.map((_,i)=>i);const mv=(i,d)=>{const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];save();render()};
  return h('div',{class:'card'},h('p',{class:'mut'},'Reihenfolge der Kategorien, z. B. wie im Supermarkt. Oben beginnt die Liste.'),o.map((ci,i)=>h('div',{class:'row'},h('span',{style:'flex:1'},CATS[ci]),h('button',{class:'btn sec','aria-label':'nach oben',onclick:()=>mv(i,-1)},'▲'),h('button',{class:'btn sec','aria-label':'nach unten',onclick:()=>mv(i,1)},'▼'))))}
-function shopHead(){const act=f=>()=>{menuOpen=false;f();render()};
+function shopHead(){const act=f=>()=>{menuOpen=false;f();render()},nd=shop().filter(i=>S.done[i.k]).length;
  return h('div',{class:'row'},h('h2',{style:'margin:0;flex:1'},'Einkaufsliste'),
   h('div',{class:'menu'},h('button',{class:'btn sec','aria-label':'Menü','aria-haspopup':'true','aria-expanded':menuOpen,style:'font-size:1.2rem;line-height:1;padding:8px 12px',onclick:()=>{menuOpen=!menuOpen;render()}},'☰'),
    menuOpen?h('div',{class:'menu-pop',role:'menu'},
     h('button',{class:'btn sec',role:'menuitem',onclick:act(()=>{showAdd=true})},'Artikel hinzufügen'),
+    h('button',{class:'btn sec',role:'menuitem',disabled:!nd&&!showDone,onclick:act(()=>{showDone=!showDone})},(showDone?'Erledigte ausblenden':'Erledigte anzeigen')+' ('+nd+')'),
     h('button',{class:'btn sec',role:'menuitem',onclick:act(()=>{S.done={};save()})},'Haken zurücksetzen'),
     h('button',{class:'btn sec',role:'menuitem',onclick:act(()=>{ordMode=!ordMode})},ordMode?'Sortierung beenden':'Kategorien sortieren')):''))}
 function shopView(){const it=shop();return h('section',{class:'card'},shopHead(),
  h('div',{class:'row'},h('label',{class:'chk'},h('input',{type:'checkbox',checked:S.useSt,onchange:e=>{S.useSt=e.target.checked;save();render()}}),'Dauerartikel (Allgemeines) einbeziehen'),
   ),ordMode?orderPanel():'',showAdd?extraPanel():'',
- it.length?h('div',{},h('p',{class:'mut'},it.filter(i=>!S.done[i.k]).length+' von '+it.length+' Artikeln offen. Mengen antippen zum Ändern, leeres Feld stellt den berechneten Wert wieder her.'),listBlock(it.filter(i=>!S.done[i.k])),it.some(i=>S.done[i.k])?doneBlock(it):''):h('p',{class:'mut'},'Noch nichts geplant. Markiere im Wochenplan Tage und wähle Rezepte.'))}
+ it.length?h('div',{},h('p',{class:'mut'},it.filter(i=>!S.done[i.k]).length+' von '+it.length+' Artikeln offen. Mengen antippen zum Ändern, leeres Feld stellt den berechneten Wert wieder her.'),listBlock(it.filter(i=>!S.done[i.k])),showDone&&it.some(i=>S.done[i.k])?h('div',{},h('p',{class:'mut',style:'margin-top:14px'},'Erledigt'),listBlock(it.filter(i=>S.done[i.k]))):''):h('p',{class:'mut'},'Noch nichts geplant. Markiere im Wochenplan Tage und wähle Rezepte.'))}
 
 function listView(){const q=Q.toLowerCase();const l=byName().filter(r=>r.name.toLowerCase().includes(q)&&(!VF||r.veg));
  return h('section',{class:'card'},h('div',{class:'row'},h('h2',{style:'margin:0;flex:1'},'Rezepte ('+S.rec.length+')'),h('button',{class:'btn',onclick:()=>{view=null;draft={id:'r'+Date.now(),name:'',veg:false,link:'',ing:[],isNew:true};msg='';render()}},'Neues Rezept')),
