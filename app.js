@@ -6,7 +6,7 @@ const KEY='essensplaner-v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.rec)S={...JSON.parse(JSON.stringify(SEED)),useSt:true,done:{}};
 const save=()=>{DB.touch();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}DB.later()};
-let tab='shop',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true,stDraft=null,showDone=false;
+let tab='shop',Q='',VF=false,draft=null,msg='',armed='',view=null,ordMode=false,wErr=null,zq='',zedit=null,zmsg='',colp={},cedit=null,cmsg='',zshow=false,xd=['','','',0],xmsg='',pw=true,pz=true,stDraft=null,showDone=false,menuOpen=false,showAdd=false;
 const h=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x=='class')e.className=v;else if(x=='list'||x.includes('-'))e.setAttribute(x,v);else e[x]=v}
  k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c)});return e};
 const byName=()=>[...S.rec].sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -43,9 +43,16 @@ function listBlock(items,print){const out=[];(S.order||CATS.map((_,i)=>i)).forEa
 
 function orderPanel(){const o=S.order=S.order||CATS.map((_,i)=>i);const mv=(i,d)=>{const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];save();render()};
  return h('div',{class:'card'},h('p',{class:'mut'},'Reihenfolge der Kategorien, z. B. wie im Supermarkt. Oben beginnt die Liste.'),o.map((ci,i)=>h('div',{class:'row'},h('span',{style:'flex:1'},CATS[ci]),h('button',{class:'btn sec','aria-label':'nach oben',onclick:()=>mv(i,-1)},'▲'),h('button',{class:'btn sec','aria-label':'nach unten',onclick:()=>mv(i,1)},'▼'))))}
-function shopView(){const it=shop();return h('section',{class:'card'},h('h2',{},'Einkaufsliste'),
+function shopHead(){const act=f=>()=>{menuOpen=false;f();render()};
+ return h('div',{class:'row'},h('h2',{style:'margin:0;flex:1'},'Einkaufsliste'),
+  h('div',{class:'menu'},h('button',{class:'btn sec','aria-label':'Menü','aria-haspopup':'true','aria-expanded':menuOpen,style:'font-size:1.2rem;line-height:1;padding:8px 12px',onclick:()=>{menuOpen=!menuOpen;render()}},'☰'),
+   menuOpen?h('div',{class:'menu-pop',role:'menu'},
+    h('button',{class:'btn sec',role:'menuitem',onclick:act(()=>{showAdd=true})},'Artikel hinzufügen'),
+    h('button',{class:'btn sec',role:'menuitem',onclick:act(()=>{S.done={};save()})},'Haken zurücksetzen'),
+    h('button',{class:'btn sec',role:'menuitem',onclick:act(()=>{ordMode=!ordMode})},ordMode?'Sortierung beenden':'Kategorien sortieren')):''))}
+function shopView(){const it=shop();return h('section',{class:'card'},shopHead(),
  h('div',{class:'row'},h('label',{class:'chk'},h('input',{type:'checkbox',checked:S.useSt,onchange:e=>{S.useSt=e.target.checked;save();render()}}),'Dauerartikel (Allgemeines) einbeziehen'),
-  h('button',{class:'btn sec',onclick:()=>{S.done={};save();render()}},'Haken zurücksetzen'),h('button',{class:'btn sec',onclick:()=>{ordMode=!ordMode;render()}},ordMode?'Sortierung fertig':'Kategorien sortieren')),ordMode?orderPanel():'',extraPanel(),
+  ),ordMode?orderPanel():'',showAdd?extraPanel():'',
  it.length?h('div',{},h('p',{class:'mut'},it.filter(i=>!S.done[i.k]).length+' von '+it.length+' Artikeln offen. Mengen antippen zum Ändern, leeres Feld stellt den berechneten Wert wieder her.'),listBlock(it.filter(i=>!S.done[i.k])),it.some(i=>S.done[i.k])?doneBlock(it):''):h('p',{class:'mut'},'Noch nichts geplant. Markiere im Wochenplan Tage und wähle Rezepte.'))}
 
 function listView(){const q=Q.toLowerCase();const l=byName().filter(r=>r.name.toLowerCase().includes(q)&&(!VF||r.veg));
@@ -155,7 +162,7 @@ function addX(){const i=xd,n=(i[0]||'').trim();if(!n){xmsg='Bitte ein Produkt w�
  const q=parseFloat((i[1]+'').replace(',','.')),u=(i[2]||'').trim();S.extra=S.extra||[];S.extra.push([n,isNaN(q)?null:q,u,+i[3]]);
  if(!Z().some(z=>z.c==i[3]&&z.n.toLowerCase()==n.toLowerCase()))Z().push({n,c:+i[3],u});xd=['','','',i[3]];xmsg='';save();render()}
 function extraPanel(){const i=xd;if(CATS[i[3]]==null)i[3]=S.order[0];const ex=S.extra||[];
- return h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Artikel ohne Rezept'),
+ return h('div',{class:'card'},h('div',{class:'row'},h('h3',{style:'margin:0;flex:1'},'Artikel ohne Rezept'),h('button',{class:'btn sec',onclick:()=>{showAdd=false;render()}},'Schließen')),
   h('div',{class:'ing xa'},(()=>{const s=h('select',{'aria-label':'Kategorie',onchange:e=>{i[3]=+e.target.value;i[0]='';i.nw=false;render()}},S.order.map(ci=>h('option',{value:ci},CATS[ci])));s.value=i[3];return s})(),prodCtl(i),
    h('input',{type:'text',inputMode:'decimal',placeholder:'Menge',value:i[1],oninput:e=>i[1]=e.target.value}),unitCtl(i,2),h('button',{class:'btn','aria-label':'Artikel hinzufügen',onclick:addX},'+')),
   xmsg?h('p',{class:'err'},xmsg):'',
@@ -169,7 +176,7 @@ function stView(){const d=stDraft;
   h('div',{class:'row'},h('button',{class:'btn',onclick:saveSt},'Speichern'),h('button',{class:'btn sec',onclick:()=>{stDraft=null;render()}},'Abbrechen')))}
 function saveSt(){S.st=stDraft.filter(i=>i[0].trim()).map(i=>{const q=parseFloat((i[1]+'').replace(',','.'));return[i[0].trim(),isNaN(q)?null:q,(i[2]||'').trim(),+i[3]]});
  S.st.forEach(i=>{if(!Z().some(z=>z.c==i[3]&&z.n.toLowerCase()==i[0].toLowerCase()))Z().push({n:i[0],c:i[3],u:i[2]})});stDraft=null;save();render()}
-function render(){fixCats();const T=[['shop','Einkaufsliste'],['plan','Wochenplan'],['print','Drucken'],['rec','Rezepte'],['zut','Zutaten'],['data','Daten']];
+function render(){fixCats();if(tab!='shop')menuOpen=false;const T=[['shop','Einkaufsliste'],['plan','Wochenplan'],['print','Drucken'],['rec','Rezepte'],['zut','Zutaten'],['data','Daten']];
  const v=tab=='plan'?planView():tab=='shop'?shopView():tab=='rec'?(stDraft?stView():draft?editView():view?detailView():listView()):tab=='print'?sheetView():tab=='zut'?zutView():[dbxCard(),dataView()];
  document.getElementById('app').replaceChildren(h('nav',{},h('span',{id:'dbs',class:'mut',style:'order:9;margin-left:auto;align-self:center;white-space:nowrap;font-size:.8rem'},DB.on()&&DB.status()?'☁ '+DB.status():''),T.map(([k,l])=>h('button',{class:tab==k?'on':'',onclick:()=>{tab=k;armed='';view=null;wErr=null;zedit=null;cedit=null;stDraft=null;render();scrollTo(0,0)}},l))),...[].concat(v))}
 (()=>{const T=['shop','plan','print','rec','zut','data'];let x0=0,y0=0,t0=0,ok=false;
@@ -179,4 +186,5 @@ function render(){fixCats();const T=[['shop','Einkaufsliste'],['plan','Wochenpla
   const i=T.indexOf(tab)+(dx<0?1:-1);if(i<0||i>=T.length)return;
   tab=T[i];armed='';view=null;wErr=null;zedit=null;cedit=null;stDraft=null;render();scrollTo(0,0);
   const b=document.querySelector('nav button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})},{passive:true})})();
+document.addEventListener('click',e=>{if(menuOpen&&!(e.target.closest&&e.target.closest('.menu'))){menuOpen=false;render()}});
 render();DB.init();
